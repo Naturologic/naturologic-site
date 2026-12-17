@@ -507,7 +507,7 @@ function abil(){
 }
 const LEGAL={
   name:"Naturologic",
-  status:"Entrepreneur individuel (EI)",
+  status:"",
   address:"",
   email:"contact@naturologic.fr",
   phone:"",
@@ -526,7 +526,7 @@ function lv(){
   const miss=LMISS.filter(x=>!LEGAL[x[0]]).map(x=>x[1]);
   const where=mode==="cloud"?`Dans cette version, tes données sont enregistrées dans ton espace privé de la plateforme qui héberge la page, rattaché à ton compte sur cette plateforme. L’éditeur n’y a pas accès.`:`Tes données sont enregistrées uniquement sur ton appareil, dans l’espace de stockage de l’application. Elles ne sont envoyées à personne et l’éditeur n’y a pas accès.`;
   return `<button class="link" data-act="lback">‹ Retour</button><h2>Mentions légales et confidentialité</h2>`+(miss.length?`<div class="note">À compléter avant la publication : ${esc(miss.join(", "))}.</div>`:"")+`<div class="lt">
-<details open><summary>Mentions légales</summary><dl class="kv"><dt>Application</dt><dd>Suivi Logic</dd><dt>Marque</dt><dd>Naturologic</dd>${f("name","Éditeur")}<dt>Statut</dt><dd>${esc(LEGAL.status)}</dd>${f("email","E-mail")}${LEGAL.siren?`<dt>SIREN</dt><dd>${esc(LEGAL.siren)}</dd>`:""}${LEGAL.tva?`<dt>TVA</dt><dd>${esc(LEGAL.tva)}</dd>`:""}${f("publisher","Directeur de la publication")}${f("host","Hébergeur")}${f("hostAddr","Adresse de l’hébergeur")}<dt>Politique en ligne</dt><dd><a href="https://naturologic.github.io/naturologic-site/" target="_blank" rel="noopener">naturologic.github.io/naturologic-site</a></dd></dl></details>
+<details open><summary>Mentions légales</summary><dl class="kv"><dt>Application</dt><dd>Suivi Logic</dd><dt>Marque</dt><dd>Naturologic</dd>${f("name","Éditeur")}${LEGAL.status?`<dt>Statut</dt><dd>${esc(LEGAL.status)}</dd>`:""}${f("email","E-mail")}${LEGAL.siren?`<dt>SIREN</dt><dd>${esc(LEGAL.siren)}</dd>`:""}${LEGAL.tva?`<dt>TVA</dt><dd>${esc(LEGAL.tva)}</dd>`:""}${f("publisher","Directeur de la publication")}${f("host","Hébergeur")}${f("hostAddr","Adresse de l’hébergeur")}<dt>Politique en ligne</dt><dd><a href="https://naturologic.github.io/naturologic-site/" target="_blank" rel="noopener">naturologic.github.io/naturologic-site</a></dd></dl></details>
 <details><summary>Politique de confidentialité</summary>
 <h4>En bref</h4><p>Pas de compte à créer. Pas de publicité. Aucune donnée revendue ou partagée. Tu gardes la main sur tout ce que tu notes.</p>
 <h4>Les données que tu saisis</h4><p>Repas et boissons, eau, humeur et ressentis, énergie, stress, sommeil, sport, habitudes, notes de journal, photos de repas et recettes. Tu les ajoutes volontairement. Certaines (alimentation, humeur, sommeil) peuvent en dire long sur ton état de santé : traite-les comme des données sensibles.</p>
