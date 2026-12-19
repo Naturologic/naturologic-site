@@ -65,9 +65,9 @@ p{margin:0 0 10px}
 .meal{background:var(--surf);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
 .mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .mh h3{display:flex;align-items:center;gap:10px}
-.mk{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}
+.mk{position:relative;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}
 .meal.done .mk{background:var(--deep);border-color:var(--deep)}
-.meal.done .mk::after{content:"";display:block;width:5px;height:10px;border:solid var(--on);border-width:0 2px 2px 0;transform:translate(5px,1px) rotate(45deg)}
+.meal.done .mk::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:10px;border:solid var(--on);border-width:0 2px 2px 0;transform:translate(-50%,-62%) rotate(45deg)}
 .time{border:1px solid var(--line);background:var(--surf2);border-radius:12px;padding:6px 10px}
 textarea,input[type=text],input[type=number],select{width:100%;background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:11px 13px}
 textarea{resize:vertical}
@@ -90,7 +90,8 @@ label.chip{display:inline-block;margin-top:12px;cursor:pointer}
 .day{background:color-mix(in srgb,var(--gold) 22%,var(--surf));border-radius:var(--r);padding:16px;margin:6px 0 14px}
 .glasses{display:flex;gap:6px;margin-top:6px}
 .glass{flex:1;height:40px;border-radius:6px 6px 14px 14px;border:1px solid var(--line);background:var(--surf2)}
-.glass.on{background:var(--sage);border-color:var(--sage)}
+.glass.on{background:var(--c-water);border-color:var(--c-water)}
+.gln{margin:8px 0 0;font-size:.82rem;color:var(--mute)}
 /* semaine */
 .wk{display:grid;grid-template-columns:70px 1fr 54px 40px;align-items:center;gap:8px;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
 .wk .dots{display:flex;gap:5px}
@@ -109,6 +110,12 @@ label.f{display:block;margin:14px 0 4px;font-weight:600;font-size:.92rem}
 .ins{display:flex;gap:8px;align-items:center}
 .ins select{flex:1;min-width:0}
 .ins .btn{flex:none}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(10,12,8,.93);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px 16px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.lb button{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.2rem}
+.phb{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.pi{width:17px;height:17px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chip.pho{background:var(--soft);border-color:var(--sage);color:var(--deep);font-weight:600;margin-top:8px}
 /* photos du journal */
 .ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .th{position:relative}
@@ -186,7 +193,7 @@ label.f{display:block;margin:14px 0 4px;font-weight:600;font-size:.92rem}
 .mbody{padding-top:6px}
 .tr{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;font-size:.92rem}
 .day.done .mk,.sport.done .mk{background:var(--deep);border-color:var(--deep)}
-.day.done .mk::after,.sport.done .mk::after{content:"";display:block;width:5px;height:10px;border:solid var(--on);border-width:0 2px 2px 0;transform:translate(5px,1px) rotate(45deg)}
+.day.done .mk::after,.sport.done .mk::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:10px;border:solid var(--on);border-width:0 2px 2px 0;transform:translate(-50%,-62%) rotate(45deg)}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
 /* humeur */
 .pn .pnb{width:auto;height:auto;background:none;box-shadow:none}
@@ -412,6 +419,9 @@ const CALI='<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 
 const DRINKS=["Eau","Tisane","Thé","Café","Jus","Lait végétal"];
 const SPORTS=["Marche","Course","Vélo","Natation","Musculation","Yoga","Renforcement","Danse","Étirements"];
 const MINS=[15,30,45,60,90];
+const GL=25;
+const wq=n=>{const c=n*GL;return c>=100?nf(c/100,2)+" L":c+" cl"};
+const wtxt=n=>n+" verre"+(n>1?"s":"")+" · "+nf(n*GL/100,2)+" L";
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const nf=(x,d=1)=>x.toLocaleString("fr-FR",{maximumFractionDigits:d});
 function iso(d){return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
@@ -584,15 +594,15 @@ function jv(){
   if(date!==today())h+=`<button class="link" data-act="today">Revenir à aujourd’hui</button>`;
   h+=MEALS.map(m=>{const x=D.meals[m[0]]||{},k=m[0],o=OPEN[k],ph=photos(date,k).length;
     const sum=[x.time,[x.t,x.b].filter(Boolean).join(" · ").replace(/\s*\n\s*/g," / "),ph?ph+" photo"+(ph>1?"s":""):""].filter(Boolean).join(" · ")||"Touche pour compléter";
-    return `<section class="meal${x.t||x.b?" done":""}${o?" open":""}" data-m="${k}">${hd(k,m[1],sum)}${o?`<div class="mbody"><div class="tr"><span>Heure</span><input class="time" type="time" data-f="time" value="${esc(x.time)}" aria-label="Heure du repas"></div><div class="zone food"><div class="zl">${ic(FOODI)}Nourriture</div><textarea rows="2" data-f="t" placeholder="Ce que j’ai mangé" aria-label="${esc(m[1])}, nourriture">${esc(x.t)}</textarea></div><div class="zone drink"><div class="zl">${ic(CUPI)}Boisson</div><textarea rows="1" data-f="b" placeholder="Ce que j’ai bu" aria-label="${esc(m[1])}, boisson">${esc(x.b)}</textarea><div class="chips scroll dq">${DRINKS.map(c=>`<button class="chip" data-act="dq" data-v="${c}">＋ ${c}</button>`).join("")}</div></div><div class="lab">Faim avant<small>1 = pas faim, 5 = affamé·e</small></div><div class="pills">${sc("hung",x.hung)}</div><div class="lab">Satiété après<small>1 = encore faim, 5 = trop plein</small></div><div class="pills">${sc("sat",x.sat)}</div><div class="chips">${CTX.map(c=>`<button class="chip${(x.ctx||[]).includes(c)?" on":""}" data-act="ctx" data-v="${c}">${c}</button>`).join("")}</div>${phs(date,k,true)}<label class="chip">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" hidden data-ph="${k}"></label> <label class="chip">🖼 Galerie<input type="file" accept="image/*" hidden data-ph="${k}"></label></div>`:""}</section>`}).join("");
-  const dd=D.water||D.note;
-  const dsum=[D.water?D.water+" verre"+(D.water>1?"s":""):"",D.note?"notes":""].filter(Boolean).join(" · ")||"Eau et notes du jour";
-  h+=`<div class="day${dd?" done":""}${OPEN.day?" open":""}">${hd("day","La journée",dsum)}${OPEN.day?`<div class="mbody"><div class="lab">Eau<small>${D.water} verre${D.water>1?"s":""}</small></div><div class="glasses">${[1,2,3,4,5,6,7,8].map(i=>`<button class="glass${D.water>=i?" on":""}" data-act="water" data-v="${i}" aria-label="${i} verres"></button>`).join("")}</div><div class="lab">Ce que je veux retenir</div><textarea rows="3" data-d="note" placeholder="Ce que j’ai remarqué, ce que je veux essayer demain" aria-label="Ce que je veux retenir">${esc(D.note)}</textarea></div>`:""}</div>`;
+    return `<section class="meal${x.t||x.b?" done":""}${o?" open":""}" data-m="${k}">${hd(k,m[1],sum)}${o?`<div class="mbody"><div class="tr"><span>Heure</span><input class="time" type="time" data-f="time" value="${esc(x.time)}" aria-label="Heure du repas"></div><div class="zone food"><div class="zl">${ic(FOODI)}Nourriture</div><textarea rows="2" data-f="t" placeholder="Ce que j’ai mangé" aria-label="${esc(m[1])}, nourriture">${esc(x.t)}</textarea></div><div class="zone drink"><div class="zl">${ic(CUPI)}Boisson</div><textarea rows="1" data-f="b" placeholder="Ce que j’ai bu" aria-label="${esc(m[1])}, boisson">${esc(x.b)}</textarea><div class="chips scroll dq">${DRINKS.map(c=>`<button class="chip" data-act="dq" data-v="${c}">＋ ${c}</button>`).join("")}</div></div><div class="lab">Faim avant<small>1 = pas faim, 5 = affamé·e</small></div><div class="pills">${sc("hung",x.hung)}</div><div class="lab">Satiété après<small>1 = encore faim, 5 = trop plein</small></div><div class="pills">${sc("sat",x.sat)}</div><div class="chips">${CTX.map(c=>`<button class="chip${(x.ctx||[]).includes(c)?" on":""}" data-act="ctx" data-v="${c}">${c}</button>`).join("")}</div>${phs(date,k,true)}<div class="phb"><label class="chip pho"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg> Prendre une photo<input type="file" accept="image/*" capture="environment" hidden data-ph="${k}"></label> <label class="chip pho"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.2-5 3.6 3.4 2.6-2.4L20 17"/></svg> Galerie<input type="file" accept="image/*" hidden data-ph="${k}"></label></div></div>`:""}</section>`}).join("");
+  const wn=+D.water||0;
+  h+=`<section class="mcard"><h3>Hydratation</h3><small>${wq(wn)}</small><div class="lab">Eau<small>${wn} verre${wn>1?"s":""}</small></div><div class="glasses">${[1,2,3,4,5,6,7,8].map(i=>`<button class="glass${wn>=i?" on":""}" data-act="water" data-v="${i}" aria-label="${i} verre${i>1?"s":""}"></button>`).join("")}</div><p class="gln">1 verre = ${GL} cl</p></section>`;
+  h+=`<section class="mcard"><h3>Ce que je veux retenir de cette journée</h3><textarea rows="4" data-d="note" placeholder="Ce que j’ai remarqué, ce que je veux essayer demain" aria-label="Ce que je veux retenir de cette journée">${esc(D.note)}</textarea></section>`;
   return h;
 }
 function spv(D){
   const s=D.sport||[],tot=s.reduce((a,x)=>a+(+x.m||0),0);
-  return `<section class="mcard"><h3>Sport</h3><small>${s.length?tot+" min au total ce jour-là":"Touche une activité pour l’ajouter, puis règle sa durée en minutes."}</small><div class="chips" style="margin-top:0">${SPORTS.map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button>`).join("")}</div>${s.map((x,i)=>`<div class="spe"><div class="sh"><span>${esc(x.n)}</span><button data-act="spdel" data-id="${i}" aria-label="Retirer ${esc(x.n)}">✕</button></div><div class="lab" style="margin-top:0">Durée<small>en minutes</small></div><div class="pills">${MINS.map(k=>`<button class="pill sm${+x.m===k?" on":""}" data-act="spm" data-id="${i}" data-v="${k}">${k}</button>`).join("")}</div></div>`).join("")}<div class="ins" style="margin-top:12px"><input type="text" id="spc" placeholder="Autre activité" aria-label="Autre activité"><button class="btn alt" data-act="spc">Ajouter</button></div></section>`;
+  return `<section class="mcard"><h3>Sport</h3><small>${s.length?tot+" min au total ce jour-là":"Touche une activité pour l’ajouter, puis règle sa durée en minutes."}</small><div class="chips" style="margin-top:0">${SPORTS.map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button>`).join("")}${((S.cfg&&S.cfg.sports)||[]).map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button><button class="chip" data-act="spforget" data-v="${esc(n)}" aria-label="Retirer ${esc(n)} de ma liste" style="padding-left:10px;padding-right:10px;margin-left:-6px">✕</button>`).join("")}</div>${s.map((x,i)=>`<div class="spe"><div class="sh"><span>${esc(x.n)}</span><button data-act="spdel" data-id="${i}" aria-label="Retirer ${esc(x.n)}">✕</button></div><div class="lab" style="margin-top:0">Durée<small>en minutes</small></div><div class="pills">${MINS.map(k=>`<button class="pill sm${+x.m===k?" on":""}" data-act="spm" data-id="${i}" data-v="${k}">${k}</button>`).join("")}</div><div class="ins" style="margin-top:8px"><input type="number" inputmode="numeric" min="1" max="999" id="spmin${i}" placeholder="Autre durée (min)" aria-label="Durée personnalisée en minutes" value="${MINS.includes(+x.m)?"":(+x.m||"")}"><button class="btn alt" data-act="spmc" data-id="${i}">OK</button></div></div>`).join("")}<div class="ins" style="margin-top:12px"><input type="text" id="spc" placeholder="Autre activité" aria-label="Autre activité"><button class="btn alt" data-act="spc">Ajouter</button></div></section>`;
 }
 function calv(){
   const y=cal.y,m=cal.m,off=(new Date(y,m,1,12).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),ty=new Date().getFullYear();
@@ -734,8 +744,9 @@ const getR=id=>S.recipes[id]||IDEAS.find(x=>x.id===id);
 let rng=7;
 const safeImg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s||"")?s:"";
 const photos=(d,m)=>Object.values(S.photos).filter(p=>p.date===d&&p.meal===m&&safeImg(p.img));
-function phs(d,m,ed){const a=photos(d,m).map(p=>`<span class="th"><img src="${safeImg(p.img)}" alt="Photo du repas">${ed?`<button data-act="phdel" data-id="${esc(p.id)}" aria-label="Supprimer la photo">✕</button>`:""}</span>`).join("");return a?`<div class="ph">${a}</div>`:""}
-function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,480/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.6))};i.onerror=no;i.src=u})}
+function phs(d,m,ed){const a=photos(d,m).map(p=>`<span class="th"><img src="${safeImg(p.img)}" alt="Photo du repas, touche pour agrandir" data-act="phview" data-id="${esc(p.id)}" role="button" tabindex="0" style="cursor:zoom-in">${ed?`<button data-act="phdel" data-id="${esc(p.id)}" aria-label="Supprimer la photo">✕</button>`:""}</span>`).join("");return a?`<div class="ph">${a}</div>`:""}
+function openPh(src){const o=document.createElement("div");o.className="lb";o.setAttribute("role","dialog");o.setAttribute("aria-label","Photo agrandie");const i=document.createElement("img");i.src=src;i.alt="Photo du repas agrandie";const b=document.createElement("button");b.type="button";b.textContent="✕";b.setAttribute("aria-label","Fermer");const k=e=>{if(e.key==="Escape")x()},x=()=>{o.remove();document.removeEventListener("keydown",k)};o.addEventListener("click",x);document.addEventListener("keydown",k);o.append(i,b);document.body.appendChild(o);b.focus()}
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.7))};i.onerror=no;i.src=u})}
 function symv(D){const s=D.sym||[];return `<div class="lab">Symptômes<small>intensité 1 = léger, 5 = fort</small></div><div class="chips" style="margin-top:0">${SYM.filter(n=>!s.some(x=>x.n===n)).map(n=>`<button class="chip" data-act="symadd" data-v="${n}">＋ ${n}</button>`).join("")}</div>${s.map((x,i)=>`<div class="sy"><span>${esc(x.n)}</span><div class="pills">${[1,2,3,4,5].map(k=>`<button class="pill${x.i===k?" on":""}" data-act="syi" data-id="${i}" data-v="${k}">${k}</button>`).join("")}</div><button data-act="symdel" data-id="${i}" aria-label="Retirer ce symptôme">✕</button></div>`).join("")}<div class="ins" style="margin-top:8px"><input type="text" id="symc" placeholder="Autre symptôme" aria-label="Autre symptôme"><button class="btn alt" data-act="symc">Ajouter</button></div>`}
 function pv(){
   const days=[];for(let i=rng-1;i>=0;i--)days.push(shift(today(),-i));
@@ -798,8 +809,11 @@ A.addEventListener("click",e=>{
   else if(a==="dq"){const x=gm(m.dataset.m);x.b=(x.b?x.b.replace(/[\s,]+$/,"")+", ":"")+v;sd()}
   else if(a==="spadd"){const D=gd(date);D.sport=D.sport||[];D.sport.push({n:v,m:30});sd()}
   else if(a==="spm"){gd(date).sport[+id].m=+v;sd()}
+  else if(a==="phview"){const ph=S.photos[id];if(ph&&safeImg(ph.img))openPh(ph.img)}
   else if(a==="spdel"){gd(date).sport.splice(+id,1);sd()}
-  else if(a==="spc"){const n=document.getElementById("spc").value.trim().slice(0,40);if(n){const D=gd(date);D.sport=D.sport||[];D.sport.push({n,m:30});sd()}}
+  else if(a==="spc"){const n=document.getElementById("spc").value.trim().slice(0,40);if(n){const D=gd(date);D.sport=D.sport||[];D.sport.push({n,m:30});sd();const c=cfg();c.sports=c.sports||[];if(!c.sports.includes(n)&&!SPORTS.includes(n)){c.sports.push(n);save("cfg",c)}}}
+  else if(a==="spmc"){const e=document.getElementById("spmin"+id),n=Math.round(+(e&&e.value));if(n>=1&&n<=999&&gd(date).sport[+id]){gd(date).sport[+id].m=n;sd()}}
+  else if(a==="spforget"){const c=cfg();c.sports=(c.sports||[]).filter(x=>x!==v);save("cfg",c)}
   else if(a==="today")date=today();
   else if(a==="day"){date=v;tab="j"}
   else if(a==="sc"){if(m){const x=gm(m.dataset.m),n=+v;x[el.dataset.f]=x[el.dataset.f]===n?0:n}else{const D=gd(date),n=+v,f=el.dataset.f;D[f]=D[f]===n?0:n}sd()}
