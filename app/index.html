@@ -90,7 +90,7 @@ label.chip{display:inline-block;margin-top:12px;cursor:pointer}
 .day{background:color-mix(in srgb,var(--gold) 22%,var(--surf));border-radius:var(--r);padding:16px;margin:6px 0 14px}
 .glasses{display:flex;gap:6px;margin-top:6px}
 .glass{flex:1;height:40px;border-radius:6px 6px 14px 14px;border:1px solid var(--line);background:var(--surf2)}
-.glass.on{background:var(--c-water);border-color:var(--c-water)}
+.glass.on{background:color-mix(in srgb,var(--c-water) 55%,var(--surf));border-color:color-mix(in srgb,var(--c-water) 55%,var(--surf))}
 .gln{margin:8px 0 0;font-size:.82rem;color:var(--mute)}
 /* semaine */
 .wk{display:grid;grid-template-columns:70px 1fr 54px 40px;align-items:center;gap:8px;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
@@ -116,6 +116,11 @@ label.f{display:block;margin:14px 0 4px;font-weight:600;font-size:.92rem}
 .phb{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
 .pi{width:17px;height:17px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .chip.pho{background:var(--soft);border-color:var(--sage);color:var(--deep);font-weight:600;margin-top:8px}
+.spd{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--surf);border:1px solid var(--line)}
+.spd .ck{flex:none;position:relative;width:22px;height:22px;border-radius:50%;background:var(--deep)}
+.spd .ck::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:10px;border:solid var(--on);border-width:0 2px 2px 0;transform:translate(-50%,-62%) rotate(45deg)}
+.spd .t{flex:1;min-width:0;font-weight:600}
+.spd button{padding:8px 10px;border-radius:10px;color:var(--deep);font-weight:600;font-size:.85rem;min-height:36px}
 /* photos du journal */
 .ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .th{position:relative}
@@ -524,7 +529,7 @@ function abil(){
     const vl=r==="w"?`<div class="bvl">${vals.map(v=>`<span>${v?nf(v,0):""}</span>`).join("")}</div>`:"";
     const xl=`<div class="bx">${cs.map((c,i)=>`<span>${r==="w"?esc(new Date(c.d[0]+"T12:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")):r==="m"?(+c.d[0].slice(8)%7===1?+c.d[0].slice(8):""):(i%4===0?esc(new Date(c.d[0]+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"})):"")}</span>`).join("")}</div>`;
     h+=`<section class="mc k${r}" style="--mc:var(--c-sport);--n:${n}"><div class="mt"><h3><i></i>Minutes de sport</h3><div class="mv"><b>${nf(mins,0)}</b> <small>min</small></div></div><small class="dl">${act} jour${act>1?"s":""} actif${act>1?"s":""} sur la période</small>${vl}<div class="bars" aria-hidden="true">${bars}</div>${xl}</section>`;
-    const A={};all.forEach(d=>(dd(d).sport||[]).forEach(x=>{const o=A[x.n]||(A[x.n]={n:0,m:0});o.n++;o.m+=+x.m||0}));
+    const A={};all.forEach(d=>(dd(d).sport||[]).filter(x=>x.ok!==false).forEach(x=>{const o=A[x.n]||(A[x.n]={n:0,m:0});o.n++;o.m+=+x.m||0}));
     const L=Object.keys(A).sort((a,b)=>A[b].m-A[a].m),mx=Math.max(...L.map(k=>A[k].m),1);
     h+=`<section class="mcard"><h3>Mes activités</h3>${L.map(k=>`<div class="dr w" style="--mc:var(--c-sport)"><span class="dd"></span><span>${esc(k)}</span><span class="db"><i style="width:${Math.round(A[k].m/mx*100)}%"></i></span><b>${A[k].m} min</b></div>`).join("")}</section>`;
   }
@@ -601,8 +606,10 @@ function jv(){
   return h;
 }
 function spv(D){
-  const s=D.sport||[],tot=s.reduce((a,x)=>a+(+x.m||0),0);
-  return `<section class="mcard"><h3>Sport</h3><small>${s.length?tot+" min au total ce jour-là":"Touche une activité pour l’ajouter, puis règle sa durée en minutes."}</small><div class="chips" style="margin-top:0">${SPORTS.map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button>`).join("")}${((S.cfg&&S.cfg.sports)||[]).map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button><button class="chip" data-act="spforget" data-v="${esc(n)}" aria-label="Retirer ${esc(n)} de ma liste" style="padding-left:10px;padding-right:10px;margin-left:-6px">✕</button>`).join("")}</div>${s.map((x,i)=>`<div class="spe"><div class="sh"><span>${esc(x.n)}</span><button data-act="spdel" data-id="${i}" aria-label="Retirer ${esc(x.n)}">✕</button></div><div class="lab" style="margin-top:0">Durée<small>en minutes</small></div><div class="pills">${MINS.map(k=>`<button class="pill sm${+x.m===k?" on":""}" data-act="spm" data-id="${i}" data-v="${k}">${k}</button>`).join("")}</div><div class="ins" style="margin-top:8px"><input type="number" inputmode="numeric" min="1" max="999" id="spmin${i}" placeholder="Autre durée (min)" aria-label="Durée personnalisée en minutes" value="${MINS.includes(+x.m)?"":(+x.m||"")}"><button class="btn alt" data-act="spmc" data-id="${i}">OK</button></div></div>`).join("")}<div class="ins" style="margin-top:12px"><input type="text" id="spc" placeholder="Autre activité" aria-label="Autre activité"><button class="btn alt" data-act="spc">Ajouter</button></div></section>`;
+  const s=D.sport||[],tot=s.reduce((a,x)=>a+(x.ok!==false?(+x.m||0):0),0),nd=s.filter(x=>x.ok!==false).length;
+  const chips=SPORTS.map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button>`).join("")+((S.cfg&&S.cfg.sports)||[]).map(n=>`<button class="chip" data-act="spadd" data-v="${esc(n)}">＋ ${esc(n)}</button><button class="chip" data-act="spforget" data-v="${esc(n)}" aria-label="Retirer ${esc(n)} de ma liste" style="padding-left:10px;padding-right:10px;margin-left:-6px">✕</button>`).join("");
+  const rows=s.map((x,i)=>x.ok!==false?`<div class="spd"><span class="ck" aria-hidden="true"></span><span class="t">${esc(x.n)} · ${+x.m||0} min</span><button data-act="spedit" data-id="${i}">Modifier</button><button data-act="spdel" data-id="${i}" aria-label="Retirer ${esc(x.n)}">✕</button></div>`:`<div class="spe"><div class="sh"><span>${esc(x.n)}</span><button data-act="spdel" data-id="${i}" aria-label="Retirer ${esc(x.n)}">✕</button></div><div class="lab" style="margin-top:0">Durée<small>en minutes</small></div><div class="pills">${MINS.map(k=>`<button class="pill sm${+x.m===k?" on":""}" data-act="spm" data-id="${i}" data-v="${k}">${k}</button>`).join("")}</div><div class="ins" style="margin-top:8px"><input type="number" inputmode="numeric" min="1" max="999" id="spmin${i}" placeholder="Autre durée (min)" aria-label="Durée personnalisée en minutes" value="${MINS.includes(+x.m)?"":(+x.m||"")}"><button class="btn alt" data-act="spmc" data-id="${i}">OK</button></div><div class="bar" style="margin-top:12px"><button class="btn" data-act="spok" data-id="${i}">Valider l’activité</button></div></div>`).join("");
+  return `<section class="mcard"><h3>Sport</h3><small>${nd?tot+" min au total ce jour-là":"Touche une activité, règle sa durée, puis valide."}</small><div class="chips" style="margin-top:0">${chips}</div>${rows}<div class="ins" style="margin-top:12px"><input type="text" id="spc" placeholder="Autre activité" aria-label="Autre activité"><button class="btn alt" data-act="spc">Ajouter</button></div></section>`;
 }
 function calv(){
   const y=cal.y,m=cal.m,off=(new Date(y,m,1,12).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),ty=new Date().getFullYear();
@@ -617,7 +624,7 @@ const MET=[["mood","Humeur","--c-mood",5,"/ 5"],["energy","Énergie","--c-energy
 function mval(d,k){const D=S.days[d];if(!D)return null;
   if(k==="mood"){const m=dayMood(D);return m?MOODS.findIndex(x=>x[0]===m)+1:null}
   if(k==="food"){const n=MEALS.filter(m=>{const x=(D.meals||{})[m[0]]||{};return x.t||x.b}).length;return n||null}
-  if(k==="sport"){const s=(D.sport||[]).reduce((a,x)=>a+(+x.m||0),0);return s||(hasData(D)?0:null)}
+  if(k==="sport"){const s=(D.sport||[]).reduce((a,x)=>a+(x.ok!==false?(+x.m||0):0),0);return s||(hasData(D)?0:null)}
   return D[k]||null}
 function period(r,a){if(r==="w"){const s=weekStart(a);return{s,e:shift(s,6)}}if(r==="m"){const s=addM(a,0);return{s,e:endM(s)}}return{s:addM(a,-2),e:endM(a)}}
 function pstep(r,a,n){return r==="w"?shift(a,7*n):addM(a,(r==="m"?1:3)*n)}
@@ -754,7 +761,7 @@ function pv(){
     const D=S.days[d];if(!D)return "";
     const ms=MEALS.filter(m=>(D.meals[m[0]]||{}).t||(D.meals[m[0]]||{}).b||photos(d,m[0]).length),sy=D.sym||[];
     if(!ms.length&&!hasData(D))return "";
-    const info=[D.water?"Eau : "+D.water+" verre"+(D.water>1?"s":""):"",D.energy?"Énergie : "+D.energy+"/5":"",dayMood(D)?"Humeur : "+mname(dayMood(D)):D.mood?"Humeur : "+D.mood+"/5":"",D.sleep?"Sommeil : "+D.sleep+"/5":"",...sleepTxt(D),D.stress?"Stress : "+D.stress+"/5":"",(D.feel||[]).length?"Ressentis : "+D.feel.map(esc).join(", "):"",(D.hab||[]).length?"Habitudes : "+D.hab.map(esc).join(", "):"",(D.sport||[]).length?"Sport : "+D.sport.map(x=>esc(x.n)+" "+(+x.m||0)+" min").join(", "):""].filter(Boolean).join(" ; ");
+    const info=[D.water?"Eau : "+D.water+" verre"+(D.water>1?"s":""):"",D.energy?"Énergie : "+D.energy+"/5":"",dayMood(D)?"Humeur : "+mname(dayMood(D)):D.mood?"Humeur : "+D.mood+"/5":"",D.sleep?"Sommeil : "+D.sleep+"/5":"",...sleepTxt(D),D.stress?"Stress : "+D.stress+"/5":"",(D.feel||[]).length?"Ressentis : "+D.feel.map(esc).join(", "):"",(D.hab||[]).length?"Habitudes : "+D.hab.map(esc).join(", "):"",(D.sport||[]).filter(x=>x.ok!==false).length?"Sport : "+D.sport.filter(x=>x.ok!==false).map(x=>esc(x.n)+" "+(+x.m||0)+" min").join(", "):""].filter(Boolean).join(" ; ");
     return `<section class="rp"><h3>${lab(d)}</h3>`+ms.map(m=>{const x=D.meals[m[0]]||{};const sub=[x.hung?"faim avant "+esc(x.hung)+"/5":"",x.sat?"satiété après "+esc(x.sat)+"/5":"",esc((x.ctx||[]).join(", "))].filter(Boolean).join(" ; ");return `<div class="rm"><b>${m[1]}${x.time?" à "+esc(x.time):""}</b>${x.t?`<div>${esc(x.t).replace(/\n/g,"<br>")}</div>`:""}${x.b?`<div><small>Boisson :</small> ${esc(x.b).replace(/\n/g,"<br>")}</div>`:""}<small>${sub}</small>${phs(d,m[0],false)}</div>`}).join("")+(info?`<small>${info}</small>`:"")+(D.note?`<p>${esc(D.note)}</p>`:"")+`</section>`;
   }).join("");
   return `<button class="link noprint" data-act="tab" data-v="s">‹ Retour au bilan</button><div class="noprint"><h2>Rapport à imprimer</h2><p>Choisis la période, puis appuie sur Imprimer pour l’imprimer ou l’enregistrer en PDF.</p><p><button class="btn" data-act="print">Imprimer / enregistrer en PDF</button></p><div class="chips">${[7,14,30].map(n=>`<button class="chip${rng===n?" on":""}" data-act="rng" data-v="${n}">${n} jours</button>`).join("")}</div></div><h2 style="margin:18px 0 12px">Journal du ${lab(days[0],{day:"numeric",month:"long"})} au ${lab(days[days.length-1],{day:"numeric",month:"long",year:"numeric"})}</h2>${body||`<p class="empty">Rien de noté sur cette période.</p>`}<div class="noprint day" style="margin-top:18px"><h3>Mes données</h3><p>Elles sont enregistrées dans ton espace privé. Tu peux les exporter dans un fichier à garder ou à montrer, imprimer le rapport ci-dessus (menu de la page, Export, puis PDF), ou tout effacer.</p><div class="bar"><button class="btn" data-act="export">Exporter mes données</button><button class="btn ${armed==="wipe"?"warn":"alt"}" data-act="wipe">${armed==="wipe"?"Confirmer l’effacement":"Tout effacer"}</button></div><small id="xmsg"></small></div>`;
@@ -807,12 +814,13 @@ A.addEventListener("click",e=>{
   else if(a==="bnow")bd=today();
   else if(a==="bweek"){brng="w";bd=v}
   else if(a==="dq"){const x=gm(m.dataset.m);x.b=(x.b?x.b.replace(/[\s,]+$/,"")+", ":"")+v;sd()}
-  else if(a==="spadd"){const D=gd(date);D.sport=D.sport||[];D.sport.push({n:v,m:30});sd()}
+  else if(a==="spadd"){const D=gd(date);D.sport=D.sport||[];D.sport.push({n:v,m:30,ok:false});sd()}
   else if(a==="spm"){gd(date).sport[+id].m=+v;sd()}
   else if(a==="phview"){const ph=S.photos[id];if(ph&&safeImg(ph.img))openPh(ph.img)}
   else if(a==="spdel"){gd(date).sport.splice(+id,1);sd()}
-  else if(a==="spc"){const n=document.getElementById("spc").value.trim().slice(0,40);if(n){const D=gd(date);D.sport=D.sport||[];D.sport.push({n,m:30});sd();const c=cfg();c.sports=c.sports||[];if(!c.sports.includes(n)&&!SPORTS.includes(n)){c.sports.push(n);save("cfg",c)}}}
-  else if(a==="spmc"){const e=document.getElementById("spmin"+id),n=Math.round(+(e&&e.value));if(n>=1&&n<=999&&gd(date).sport[+id]){gd(date).sport[+id].m=n;sd()}}
+  else if(a==="spc"){const n=document.getElementById("spc").value.trim().slice(0,40);if(n){const D=gd(date);D.sport=D.sport||[];D.sport.push({n,m:30,ok:false});sd();const c=cfg();c.sports=c.sports||[];if(!c.sports.includes(n)&&!SPORTS.includes(n)){c.sports.push(n);save("cfg",c)}}}
+  else if(a==="spmc"||a==="spok"){const x=gd(date).sport[+id],e=document.getElementById("spmin"+id),n=Math.round(+(e&&e.value));if(x){if(n>=1&&n<=999)x.m=n;else if(a==="spmc")return;x.ok=true;sd()}}
+  else if(a==="spedit"){const x=gd(date).sport[+id];if(x){x.ok=false;sd()}}
   else if(a==="spforget"){const c=cfg();c.sports=(c.sports||[]).filter(x=>x!==v);save("cfg",c)}
   else if(a==="today")date=today();
   else if(a==="day"){date=v;tab="j"}
